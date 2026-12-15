@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Double Take — Spot the Difference</title>
+<style>
+  :root{
+    --ink:#1d2440; --paper:#fff8ec; --accent:#e4572e; --accent2:#128091;
+    --gold:#f2b705; --card:#ffffff; --shadow:0 10px 30px rgba(29,36,64,.18);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
+    color:var(--ink); min-height:100vh;
+    background:
+      radial-gradient(900px 500px at 15% -10%, #ffe3ae 0, transparent 60%),
+      radial-gradient(900px 600px at 110% 0%, #bfe8ef 0, transparent 55%),
+      linear-gradient(160deg,#fdf3df 0%,#fdeeda 45%,#e8f4f6 100%);
+    padding:14px clamp(10px,3vw,34px) 28px;
+  }
+  header.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;max-width:1440px;margin:0 auto}
+  .logo{display:flex;align-items:center;gap:12px}
+  .logo .eyes{font-size:34px;line-height:1;filter:drop-shadow(0 3px 0 rgba(0,0,0,.12))}
+  h1{margin:0;font-size:clamp(28px,4vw,44px);letter-spacing:.5px;font-weight:900}
+  h1 .take{color:var(--accent)}
+  .tagline{margin:2px 0 0;color:#5a6285;font-weight:600;font-size:clamp(12px,1.6vw,15px)}
+  .top-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+  button{
+    font:inherit;font-weight:800;border:2px solid var(--ink);border-radius:999px;
+    background:var(--card);color:var(--ink);padding:8px 16px;cursor:pointer;
+    box-shadow:0 3px 0 var(--ink);transition:transform .08s, box-shadow .08s, background .15s;
+  }
+  button:hover{transform:translateY(-1px);box-shadow:0 4px 0 var(--ink)}
+  button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+  button.primary{background:var(--accent);color:#fff}
+  button.teal{background:var(--accent2);color:#fff}
+  button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+  .hud{
+    max-width:1440px;margin:14px auto 10px;background:var(--card);border:2px solid var(--ink);
+    border-radius:18px;box-shadow:var(--shadow);padding:10px 16px;
+    display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;
+  }
+  .hud .level-name{font-weight:900;font-size:18px}
+  .hud .level-sub{color:#5a6285;font-weight:600;font-size:13px}
+  .stat{display:flex;flex-direction:column;line-height:1.1}
+  .stat b{font-size:20px;font-variant-numeric:tabular-nums}
+  .stat span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#7a81a3;font-weight:800}
+  .stat.warn b{color:var(--accent);animation:pulse .6s infinite alternate}
+  @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.12)}}
+  .dots{display:flex;gap:6px;align-items:center}
+  .dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink);background:#fff}
+  .dot.on{background:var(--gold)}
+  .hud .spacer{flex:1}
+  .streak{color:var(--accent);font-weight:900;min-width:86px}
+
+  .levels{max-width:1440px;margin:0 auto 10px;display:flex;gap:8px;flex-wrap:wrap}
+  .levels button{padding:6px 13px;font-size:13px}
+  .levels button.current{background:var(--ink);color:#fff}
+  .levels button .stars{color:var(--gold);letter-spacing:1px}
+
+  .boards{
+    max-width:1440px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:16px;
+  }
+  @media (max-width:820px){ .boards{grid-template-columns:1fr} }
+  figure.panel{margin:0;position:relative}
+  figure.panel canvas{
+    width:100%;height:auto;display:block;border:3px solid var(--ink);border-radius:16px;
+    box-shadow:var(--shadow);background:#cfeef5;cursor:crosshair;touch-action:manipulation;
+  }
+  figcaption{
+    position:absolute;top:10px;left:12px;background:rgba(29,36,64,.82);color:#fff;
+    font-weight:800;font-size:12px;letter-spacing:.14em;padding:4px 10px;border-radius:999px;
+    pointer-events:none;text-transform:uppercase;
+  }
+  .msg{max-width:1440px;margin:12px auto 0;text-align:center;font-weight:800;min-height:24px;font-size:16px}
+  .msg.bad{color:var(--accent)} .msg.good{color:#1c7c4d}
+  .help{max-width:1440px;margin:6px auto 0;text-align:center;color:#5a6285;font-size:13px;font-weight:600}
+  kbd{background:#fff;border:1.5px solid #b9bed6;border-bottom-width:3px;border-radius:6px;padding:0 6px;font-family:inherit}
+
+  .overlay{
+    position:fixed;inset:0;background:rgba(24,28,52,.55);backdrop-filter:blur(3px);
+    display:none;align-items:center;justify-content:center;padding:18px;z-index:20;
+  }
+  .overlay.show{display:flex}
+  .sheet{
+    background:var(--paper);border:3px solid var(--ink);border-radius:24px;box-shadow:0 24px 60px rgba(0,0,0,.35);
+    max-width:560px;width:100%;padding:28px 30px;text-align:center;max-height:92vh;overflow:auto;
+  }
+  .sheet h2{margin:0 0 6px;font-size:34px;font-weight:900}
+  .sheet p{color:#4c5478;font-weight:600;line-height:1.55}
+  .sheet .big-eyes{font-size:56px;line-height:1.1}
+  .sheet .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+  .sheet .how{text-align:left;background:#fff;border:2px dashed #c9cde0;border-radius:14px;padding:12px 18px;margin-top:16px}
+  .sheet .how li{margin:6px 0;font-weight:600;color:#39406b}
+  .star-row{font-size:52px;letter-spacing:8px;color:#d8dbe9;line-height:1.2}
+  .star-row .lit{color:var(--gold);text-shadow:0 3px 0 rgba(0,0,0,.15)}
+  .score-lines{display:grid;grid-template-columns:1fr auto;gap:4px 18px;text-align:left;
+    background:#fff;border:2px solid #e3e6f2;border-radius:14px;padding:14px 18px;margin-top:14px;font-weight:700}
+  .score-lines .total{border-top:2px solid var(--ink);padding-top:6px;font-size:19px;font-weight:900}
+  .confetti{position:fixed;inset:0;pointer-events:none;z-index:30}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">
+    <div class="eyes" aria-hidden="true">👀</div>
+    <div>
+      <h1>Double <span class="take">Take</span></h1>
+      <p class="tagline">Two pictures. A handful of sneaky differences. Trust your eyes.</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button id="btn-hint" type="button">💡 Hint <span id="hint-count">(3)</span></button>
+    <button id="btn-pause" type="button">⏸ Pause</button>
+    <button id="btn-restart" type="button">↺ Restart</button>
+    <button id="btn-sound" type="button" aria-pressed="true">🔊 Sound</button>
+  </div>
+</header>
+
+<div class="hud" role="status" aria-live="polite">
+  <div>
+    <div class="level-name" id="level-name">Level 1 · Seaside Café</div>
+    <div class="level-sub" id="level-sub">Find every difference before the clock runs out.</div>
+  </div>
+  <div class="stat"><span>Found</span><div class="dots" id="found-dots"></div></div>
+  <div class="stat" id="time-stat"><span>Time</span><b id="time">2:00</b></div>
+  <div class="stat"><span>Score</span><b id="score">0</b></div>
+  <div class="stat"><span>Mistakes</span><b id="mistakes">0</b></div>
+  <div class="streak" id="streak"></div>
+  <div class="spacer"></div>
+  <div class="stat"><span>Best</span><b id="best">—</b></div>
+</div>
+
+<nav class="levels" id="level-select" aria-label="Choose a level"></nav>
+
+<main class="boards" id="boards" tabindex="0" aria-label="Spot the difference panels. Use arrow keys to move the crosshair, Enter to guess.">
+  <figure class="panel">
+    <canvas id="panel-a" width="800" height="600"></canvas>
+    <figcaption>Original</figcaption>
+  </figure>
+  <figure class="panel">
+    <canvas id="panel-b" width="800" height="600"></canvas>
+    <figcaption>Look closer…</figcaption>
+  </figure>
+</main>
+
+<p class="msg" id="msg">Click a difference on either picture to ring it on both.</p>
+<p class="help">Wrong guesses cost <b>−50 pts</b> and <b>5 seconds</b>. &nbsp;Keyboard: <kbd>←↑↓→</kbd> move crosshair · <kbd>Enter</kbd> guess · <kbd>Tab</kbd> switch panel · <kbd>H</kbd> hint · <kbd>P</kbd> pause · <kbd>M</kbd> mute</p>
+
+<div class="overlay" id="overlay">
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+</div>
+<canvas class="confetti" id="confetti"></canvas>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
